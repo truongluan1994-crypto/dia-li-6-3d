@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Địa lí 6 – Sách 3D</title>
+<link rel="stylesheet" href="common.css">
+<style>
+html,body{overflow:auto}
+main{max-width:720px;margin:auto;padding:32px 18px}
+h1{font-size:40px;line-height:1.05;margin:0 0 10px}
+h1 b{color:var(--acc)}
+.cta{display:grid;gap:12px;margin:24px 0}
+.cta a{display:block;text-align:center;padding:16px;border-radius:14px;font-weight:700;text-decoration:none;font-size:18px}
+.cta a:first-child{background:var(--acc);color:#1a1200}
+.cta a:last-child{background:var(--card);color:var(--ink);border:1px solid #2c4a6b}
+ul{padding-left:20px;color:#c9d6e3}
+</style></head><body><main>
+<h1>Địa lí 6 <b>Sách 3D</b></h1>
+<p>Chĩa camera điện thoại vào hình trong sách giáo khoa Lịch sử và Địa lí 6 (Kết nối tri thức) để xem mô hình 3D chuyển động.</p>
+<div class="cta"><a href="ar.html">Quét sách bằng camera</a><a href="xem.html">Xem mô hình 3D (không cần sách)</a></div>
+<h2>Các hình đã có</h2>
+<ul id="list"></ul>
+</main>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+<script type="module">
+import { MODELS } from './models.js';
+document.getElementById('list').innerHTML = MODELS.map((m, i) => `<li><a style="color:inherit" href="xem.html#h${i + 1}">Hình ${m.fig}, trang ${m.page}</a>: ${m.title}</li>`).join('');
+</script>
+</body></html>

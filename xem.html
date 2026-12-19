@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Địa lí 6 – Xem mô hình 3D</title>
+<meta name="claude:search" content="Trang xem thử các mô hình 3D động minh hoạ hình trong sách giáo khoa Địa lí 6. Chọn một hình ở thanh trên để xem mô hình quay, xoay bằng tay hoặc chuột. Giống một ứng dụng sách tương tác thực tế tăng cường.">
+<link rel="stylesheet" href="common.css">
+<style>
+#bar{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:10px;background:linear-gradient(#0d1b2aee,#0d1b2a00);scroll-snap-type:x mandatory}
+#bar button{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:12px;padding:6px;width:104px}
+#bar button img{width:90px;height:56px;object-fit:cover;border-radius:6px;background:#fff}
+#bar button span{font-size:13px;line-height:1.2}
+#bar button[aria-pressed=true]{border-color:var(--acc)}
+#bar button:focus-visible{outline:3px solid var(--acc)}
+#info{display:block}
+canvas{display:block;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:#9fb3c8}
+</style></head><body>
+<div id="load">Đang tải mô hình…</div>
+<nav id="bar" aria-label="Chọn hình"></nav>
+<div id="info"><h2 id="t"></h2><p id="d"></p><small>Kéo để xoay · chụm hai ngón (hoặc lăn chuột) để phóng to</small></div>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { MODELS, mount } from './models.js';
+{
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+document.body.appendChild(renderer.domElement);
+document.getElementById('load').remove();
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0d1b2a);
+const cam = new THREE.PerspectiveCamera(45, 1, 0.01, 20);
+const ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = true;
+const page = new THREE.Group(); page.rotation.x = -Math.PI / 2; scene.add(page);
+const files = ['t0_p102','t1_p116','t2_p118','t3_p121','t4_p122','t5_p123','t6_p124','t7_p129','t8_p132'];
+const TL = new THREE.TextureLoader();
+const bar = document.getElementById('bar');
+bar.innerHTML = MODELS.map((m, i) => `<button id="b${i}" aria-pressed="false"><img src="targets/${files[i]}.jpg" alt=""><span>Hình ${m.fig} · tr.${m.page}</span></button>`).join('');
+let cur = null, plane = null;
+function show(i) {
+  if (cur) page.remove(cur.frame);
+  if (plane) page.remove(plane);
+  const m = MODELS[i];
+  cur = cur && cur.i === i ? cur : Object.assign(mount(m), { i });
+  cur.reset(); page.add(cur.frame);
+  const tx = TL.load(`targets/${files[i]}.jpg`, t => {
+    const a = t.image.height / t.image.width; plane.scale.set(1, a, 1);
+  });
+  tx.colorSpace = THREE.SRGBColorSpace;
+  plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tx }));
+  page.add(plane);
+  document.getElementById('t').textContent = `Hình ${m.fig} (trang ${m.page}): ${m.title}`;
+  document.getElementById('d').textContent = m.info;
+  bar.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+  cam.position.set(0, 0.95, 1.45); ctl.target.set(0, 0.22, 0); ctl.update();
+  if (location.hash !== `#h${i + 1}`) history.replaceState(null, '', `#h${i + 1}`);
+}
+bar.addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(+b.id.slice(1)); });
+addEventListener('keydown', e => { if (!cur) return; if (e.key === 'ArrowRight') show((cur.i + 1) % 9); if (e.key === 'ArrowLeft') show((cur.i + 8) % 9); });
+const fromHash = () => { const n = parseInt(location.hash.slice(2)); return n >= 1 && n <= 9 ? n - 1 : 0; };
+addEventListener('hashchange', () => show(fromHash()));
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+show(fromHash());
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => { const dt = Math.min(0.05, clock.getDelta()); ctl.update(); cur.update(dt, cam); renderer.render(scene, cam); });
+}
+</script></body></html>

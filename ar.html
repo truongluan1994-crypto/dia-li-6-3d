@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Địa lí 6 – Quét sách</title>
+<link rel="stylesheet" href="common.css">
+<style>
+#c{position:fixed;inset:0}
+#start{position:fixed;inset:0;z-index:30;display:grid;place-items:center;text-align:center;padding:24px;background:var(--bg)}
+#start button{background:var(--acc);color:#1a1200;border:0;border-radius:999px;padding:14px 28px;font-weight:700;font-size:18px;min-height:48px}
+#start p{color:#9fb3c8;max-width:420px}
+#back{position:fixed;top:12px;left:12px;z-index:25;background:rgba(13,27,42,.8);color:#fff;border:1px solid #2c4a6b;border-radius:999px;padding:8px 14px;text-decoration:none}
+</style></head><body>
+<div id="c"></div>
+<a id="back" href="index.html">← Trang chủ</a>
+<div id="start"><div><h1>Quét hình trong sách</h1><p>Cho phép dùng camera, rồi đưa điện thoại hướng vào một hình trong sách Địa lí 6 (cách khoảng 25–40 cm, đủ sáng). Mô hình 3D sẽ hiện ra ngay trên trang sách.</p><button id="go">Bật camera</button><p id="err"></p></div></div>
+<div id="info"><h2 id="t"></h2><p id="d"></p></div>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { MindARThree } from './lib/mindar/mindar-image-three.prod.js';
+import { MODELS, mount } from './models.js';
+{
+const info = document.getElementById('info');
+document.getElementById('go').addEventListener('click', async () => {
+  const btn = document.getElementById('go'); btn.disabled = true; btn.textContent = 'Đang khởi động…';
+  try {
+    const mt = new MindARThree({ container: document.getElementById('c'), imageTargetSrc: './targets.mind', maxTrack: 1, filterMinCF: 0.0001, filterBeta: 0.001, uiLoading: 'yes', uiScanning: 'yes', uiError: 'yes' });
+    const { renderer, scene, camera } = mt;
+    let active = null;
+    MODELS.forEach((m, i) => {
+      const a = mt.addAnchor(i); const inst = mount(m); a.group.add(inst.frame);
+      a.onTargetFound = () => { active = inst; inst.reset(); document.getElementById('t').textContent = `Hình ${m.fig} (trang ${m.page}): ${m.title}`; document.getElementById('d').textContent = m.info; info.style.display = 'block'; };
+      a.onTargetLost = () => { if (active === inst) { active = null; info.style.display = 'none'; } };
+    });
+    await mt.start();
+    document.getElementById('start').remove();
+    const clock = new THREE.Clock();
+    renderer.setAnimationLoop(() => { const dt = Math.min(0.05, clock.getDelta()); if (active) active.update(dt, camera); renderer.render(scene, camera); });
+  } catch (e) {
+    btn.disabled = false; btn.textContent = 'Thử lại';
+    document.getElementById('err').textContent = 'Không bật được camera: ' + (e.message || e) + '. Hãy mở bằng Chrome (Android) hoặc Safari (iPhone) và cho phép dùng camera.';
+  }
+});
+}
+</script></body></html>
