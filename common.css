@@ -15,3 +15,6 @@ button{font:inherit;cursor:pointer}
 #pop button{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:#efe9da;font-size:22px;line-height:1;color:#14202e}
 #pop button:focus-visible{outline:3px solid #b3261e}
 .hint{display:inline-block;margin-top:6px;color:var(--acc);font-size:14px}
+#pp-btn{position:fixed;right:12px;z-index:35;width:56px;height:56px;border-radius:50%;border:2px solid #ffffffcc;background:rgba(13,27,42,.85);color:#fff;font-size:22px;display:grid;place-items:center;box-shadow:0 4px 16px #0006}
+#pp-btn:focus-visible{outline:3px solid var(--acc)}
+#pp-btn svg{width:24px;height:24px;fill:currentColor}

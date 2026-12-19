@@ -7,11 +7,13 @@
 #start{position:fixed;inset:0;z-index:30;display:grid;place-items:center;text-align:center;padding:24px;background:var(--bg)}
 #start button{background:var(--acc);color:#1a1200;border:0;border-radius:999px;padding:14px 28px;font-weight:700;font-size:18px;min-height:48px}
 #start p{color:#9fb3c8;max-width:420px}
+#pp-btn{top:12px;display:none}
 #back{position:fixed;top:12px;left:12px;z-index:25;background:rgba(13,27,42,.8);color:#fff;border:1px solid #2c4a6b;border-radius:999px;padding:8px 14px;text-decoration:none}
 </style></head><body>
 <div id="c"></div>
 <a id="back" href="index.html">← Trang chủ</a>
 <div id="start"><div><h1>Quét hình trong sách</h1><p>Cho phép dùng camera, rồi đưa điện thoại hướng vào một hình trong sách Địa lí 6 (cách khoảng 25–40 cm, đủ sáng). Mô hình 3D sẽ hiện ra ngay trên trang sách.</p><button id="go">Bật camera</button><p id="err"></p></div></div>
+<button id="pp-btn" aria-label="Tạm dừng" title="Tạm dừng / Chạy tiếp"></button>
 <div id="info"><h2 id="t"></h2><p id="d"></p><span class="hint">Chạm vào mô hình để xem thêm thông tin</span></div>
 <div id="pop" role="dialog" aria-live="polite"><button id="px" aria-label="Đóng">×</button><h3 id="ph"></h3><p id="pp"></p></div>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
@@ -32,18 +34,29 @@ document.getElementById('go').addEventListener('click', async () => {
       a.onTargetFound = () => { active = inst; inst.reset(); document.getElementById('t').textContent = `Hình ${m.fig} (trang ${m.page}): ${m.title}`; document.getElementById('d').textContent = m.info; info.style.display = 'block'; };
       a.onTargetLost = () => { if (active === inst) { active = null; info.style.display = 'none'; } };
     });
+
+    const ppBtn = document.getElementById('pp-btn');
+    const ICON = { pause: '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>', play: '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>' };
+    let paused = false, autoPaused = false;
+    const setPaused = (v) => { paused = v; ppBtn.innerHTML = v ? ICON.play : ICON.pause; ppBtn.setAttribute('aria-label', v ? 'Chạy tiếp' : 'Tạm dừng'); };
+    setPaused(false);
+    ppBtn.addEventListener('click', e => { e.stopPropagation(); autoPaused = false; setPaused(!paused); });
+    addEventListener('keydown', e => { if (e.key === ' ' && e.target === document.body) { e.preventDefault(); autoPaused = false; setPaused(!paused); } });
+    const onPopOpen = () => { if (!paused) { autoPaused = true; setPaused(true); } };
+    const onPopClose = () => { if (autoPaused) { autoPaused = false; setPaused(false); } };
+    
     const pop = document.getElementById('pop');
-    const closePop = () => pop.classList.remove('on');
+    const closePop = () => { if (pop.classList.contains('on')) { pop.classList.remove('on'); onPopClose(); } };
     document.getElementById('px').addEventListener('click', closePop);
     document.getElementById('c').addEventListener('click', e => {
       const r = renderer.domElement.getBoundingClientRect();
       const info = pickAt(active, camera, ((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      if (info) { document.getElementById('ph').textContent = info.title; document.getElementById('pp').textContent = info.text; pop.classList.add('on'); } else closePop();
+      if (info) { document.getElementById('ph').textContent = info.title; document.getElementById('pp').textContent = info.text; pop.classList.add('on'); onPopOpen(); } else closePop();
     });
     await mt.start();
-    document.getElementById('start').remove();
+    document.getElementById('start').remove(); ppBtn.style.display = 'grid';
     const clock = new THREE.Clock();
-    renderer.setAnimationLoop(() => { const dt = Math.min(0.05, clock.getDelta()); if (active) active.update(dt, camera); renderer.render(scene, camera); });
+    renderer.setAnimationLoop(() => { const dt = Math.min(0.05, clock.getDelta()); if (active) active.update(paused ? 0 : dt, camera); renderer.render(scene, camera); });
   } catch (e) {
     btn.disabled = false; btn.textContent = 'Thử lại';
     document.getElementById('err').textContent = 'Không bật được camera: ' + (e.message || e) + '. Hãy mở bằng Chrome (Android) hoặc Safari (iPhone) và cho phép dùng camera.';
