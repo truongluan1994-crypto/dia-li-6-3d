@@ -6,3 +6,12 @@ button{font:inherit;cursor:pointer}
 #info h2{margin:0 0 4px;font-size:17px;color:var(--acc);line-height:1.25}
 #info p{margin:0;font-size:15px}
 #info small{color:#9fb3c8}
+#pop{position:fixed;left:12px;right:12px;bottom:12px;max-width:640px;margin:auto;z-index:40;background:#fffdf5;color:#14202e;border-radius:16px;padding:14px 16px 16px;box-shadow:0 10px 40px #0008;display:none;max-height:55vh;overflow:auto}
+#pop.on{display:block;animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(16px);opacity:0}}
+@media (prefers-reduced-motion:reduce){#pop.on{animation:none}}
+#pop h3{margin:0 40px 6px 0;font-size:18px;line-height:1.25;color:#b3261e}
+#pop p{margin:0;font-size:16px;line-height:1.5}
+#pop button{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:#efe9da;font-size:22px;line-height:1;color:#14202e}
+#pop button:focus-visible{outline:3px solid #b3261e}
+.hint{display:inline-block;margin-top:6px;color:var(--acc);font-size:14px}

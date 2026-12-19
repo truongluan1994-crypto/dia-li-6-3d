@@ -12,12 +12,13 @@
 <div id="c"></div>
 <a id="back" href="index.html">← Trang chủ</a>
 <div id="start"><div><h1>Quét hình trong sách</h1><p>Cho phép dùng camera, rồi đưa điện thoại hướng vào một hình trong sách Địa lí 6 (cách khoảng 25–40 cm, đủ sáng). Mô hình 3D sẽ hiện ra ngay trên trang sách.</p><button id="go">Bật camera</button><p id="err"></p></div></div>
-<div id="info"><h2 id="t"></h2><p id="d"></p></div>
+<div id="info"><h2 id="t"></h2><p id="d"></p><span class="hint">Chạm vào mô hình để xem thêm thông tin</span></div>
+<div id="pop" role="dialog" aria-live="polite"><button id="px" aria-label="Đóng">×</button><h3 id="ph"></h3><p id="pp"></p></div>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import { MindARThree } from './lib/mindar/mindar-image-three.prod.js';
-import { MODELS, mount } from './models.js';
+import { MODELS, mount, pickAt } from './models.js';
 {
 const info = document.getElementById('info');
 document.getElementById('go').addEventListener('click', async () => {
@@ -30,6 +31,14 @@ document.getElementById('go').addEventListener('click', async () => {
       const a = mt.addAnchor(i); const inst = mount(m); a.group.add(inst.frame);
       a.onTargetFound = () => { active = inst; inst.reset(); document.getElementById('t').textContent = `Hình ${m.fig} (trang ${m.page}): ${m.title}`; document.getElementById('d').textContent = m.info; info.style.display = 'block'; };
       a.onTargetLost = () => { if (active === inst) { active = null; info.style.display = 'none'; } };
+    });
+    const pop = document.getElementById('pop');
+    const closePop = () => pop.classList.remove('on');
+    document.getElementById('px').addEventListener('click', closePop);
+    document.getElementById('c').addEventListener('click', e => {
+      const r = renderer.domElement.getBoundingClientRect();
+      const info = pickAt(active, camera, ((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      if (info) { document.getElementById('ph').textContent = info.title; document.getElementById('pp').textContent = info.text; pop.classList.add('on'); } else closePop();
     });
     await mt.start();
     document.getElementById('start').remove();

@@ -174,6 +174,8 @@ function fadeBack(labels, center, cam) {
     s.visible = s.material.opacity > 0.02;
   }
 }
+// gắn thông tin hiện ra khi chạm vào vật thể
+function hot(obj, title, text) { obj.userData.hot = { title, text }; return obj; }
 function setSun(mat, localDir, root) {
   mat.uniforms.sunDir.value.copy(localDir).transformDirection(root.matrixWorld);
 }
@@ -188,16 +190,16 @@ export const MODELS = [
       const root = new THREE.Group(); lights(root, 1.1);
       const R = 0.3;
       const spin = new THREE.Group(); root.add(spin);
-      spin.add(earthLit(R));
+      spin.add(hot(earthLit(R), 'Quả Địa Cầu', 'Quả Địa Cầu là mô hình thu nhỏ của Trái Đất. Nhờ hệ thống kinh tuyến, vĩ tuyến, ta xác định được vị trí mọi điểm: toạ độ địa lí của một điểm gồm kinh độ và vĩ độ của điểm đó.'));
       for (let la = -80; la <= 80; la += 20) if (la) spin.add(latRing(la, R * 1.004, 0.0018, 0xffffff, 0.75));
       for (let lo = 20; lo < 360; lo += 20) if (lo !== 180) spin.add(meridian(lo, R * 1.004, 0.0018, 0xffffff, 0.75));
-      spin.add(latRing(0, R * 1.006, 0.006, 0xff3030));
-      spin.add(meridian(0, R * 1.006, 0.006, 0xff3030));
+      spin.add(hot(latRing(0, R * 1.006, 0.012, 0xff3030), 'Xích đạo (vĩ tuyến gốc, 0°)', 'Xích đạo là vĩ tuyến dài nhất, khoảng 40 000 km. Xích đạo chia Trái Đất thành bán cầu Bắc và bán cầu Nam. Các vĩ tuyến càng gần cực càng ngắn.'));
+      spin.add(hot(meridian(0, R * 1.006, 0.012, 0xff3030), 'Kinh tuyến gốc (0°)', 'Kinh tuyến gốc đi qua đài thiên văn Grin-uých (ngoại ô Luân Đôn, nước Anh). Kinh tuyến gốc cùng kinh tuyến 180° chia quả Địa Cầu thành bán cầu Đông và bán cầu Tây. Mọi kinh tuyến đều dài bằng nhau.'));
       spin.add(meridian(180, R * 1.006, 0.0045, 0xffa020));
       const L = (t, la, lo, col) => { const s = label(t, { color: col || '#fff', size: 0.028 }); s.position.copy(ll(la, lo, R * 1.1)); spin.add(s); return s; };
       const tags = [
-        L('Kinh tuyến gốc (0°)', 30, 0, '#ff8a80'),
-        L('Xích đạo – Vĩ tuyến gốc (0°)', -6, -28, '#ff8a80'),
+        hot(L('Kinh tuyến gốc (0°)', 30, 0, '#ff8a80'), 'Kinh tuyến gốc (0°)', 'Kinh tuyến gốc đi qua đài thiên văn Grin-uých (ngoại ô Luân Đôn, nước Anh). Kinh tuyến gốc cùng kinh tuyến 180° chia quả Địa Cầu thành bán cầu Đông và bán cầu Tây. Mọi kinh tuyến đều dài bằng nhau.'),
+        hot(L('Xích đạo – Vĩ tuyến gốc (0°)', -6, -28, '#ff8a80'), 'Xích đạo (vĩ tuyến gốc, 0°)', 'Xích đạo là vĩ tuyến dài nhất, khoảng 40 000 km. Xích đạo chia Trái Đất thành bán cầu Bắc và bán cầu Nam. Các vĩ tuyến càng gần cực càng ngắn.'),
         L('Kinh tuyến 180°', 30, 180, '#ffd180'),
         L('Kinh tuyến đông', -30, 60),
         L('Kinh tuyến tây', -30, -60),
@@ -226,8 +228,18 @@ export const MODELS = [
       root.add(new THREE.AmbientLight(0xffffff, 0.55));
       const sys = new THREE.Group(); sys.position.y = 0.07; root.add(sys);
       const pl = new THREE.PointLight(0xffffff, 2.6, 0, 0); sys.add(pl);
-      sys.add(sun(0.055));
+      sys.add(hot(sun(0.055), 'Mặt Trời', 'Mặt Trời là một ngôi sao, tự phát ra ánh sáng và nhiệt. Nhiệt độ bề mặt khoảng 5 500°C. Mặt Trời chiếm hơn 99% khối lượng của cả hệ Mặt Trời.'));
       const sl = label('Mặt Trời', { size: 0.026, color: '#ffd54f' }); sl.position.set(0, 0.085, 0); sys.add(sl);
+      const FACT = {
+        'Thủy tinh': 'Hành tinh gần Mặt Trời nhất và nhỏ nhất. Không có vệ tinh. Một vòng quanh Mặt Trời mất khoảng 88 ngày.',
+        'Kim tinh': 'Hành tinh nóng nhất (bề mặt khoảng 460°C) do lớp khí dày giữ nhiệt. Thường được gọi là sao Hôm, sao Mai vì rất sáng trên bầu trời.',
+        'Trái Đất': 'Hành tinh thứ ba tính từ Mặt Trời, cách Mặt Trời khoảng 150 triệu km. Đây là hành tinh duy nhất đã biết có sự sống. Có một vệ tinh là Mặt Trăng.',
+        'Hỏa tinh': 'Được gọi là "Hành tinh Đỏ" vì bề mặt phủ đất đá chứa nhiều sắt bị gỉ. Một vòng quanh Mặt Trời mất khoảng 687 ngày.',
+        'Mộc tinh': 'Hành tinh lớn nhất trong hệ Mặt Trời, chủ yếu là khí. Có một cơn bão khổng lồ gọi là Vết Đỏ Lớn. Một vòng quanh Mặt Trời mất khoảng 12 năm.',
+        'Thổ tinh': 'Nổi bật với hệ vành đai rộng, tạo bởi băng và đá. Một vòng quanh Mặt Trời mất khoảng 29,5 năm.',
+        'Thiên Vương tinh': 'Trục quay nghiêng gần như nằm ngang nên hành tinh như đang "lăn" trên quỹ đạo. Một vòng quanh Mặt Trời mất khoảng 84 năm.',
+        'Hải Vương tinh': 'Hành tinh xa Mặt Trời nhất, có những cơn gió rất mạnh. Một vòng quanh Mặt Trời mất khoảng 165 năm.',
+      };
       const P = [
         ['Thủy tinh', 0.10, 0.011, 0xb5aa9c],
         ['Kim tinh', 0.135, 0.017, 0xe6c07a],
@@ -246,13 +258,15 @@ export const MODELS = [
         else if (Array.isArray(col)) mat = new THREE.MeshStandardMaterial({ map: bandTexture(col), roughness: 0.9 });
         else mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 });
         const m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 24), mat);
+        hot(m, name, FACT[name]);
+        const hit = new THREE.Mesh(new THREE.SphereGeometry(Math.max(r, 0.028), 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hot(hit, name, FACT[name]); m.add(hit);
         m.position.x = d; piv.add(m);
         if (name === 'Thổ tinh') {
           const rg = new THREE.Mesh(new THREE.RingGeometry(r * 1.3, r * 2.1, 48), basic(0xd9c48f, 0.75));
           rg.rotation.x = -Math.PI / 2 + 0.45; m.add(rg);
         }
         const lb = label(name, { size: name === 'Trái Đất' ? 0.026 : 0.021, color: name === 'Trái Đất' ? '#80d8ff' : '#fff' });
-        lb.position.set(d, r + 0.022, 0); piv.add(lb);
+        lb.position.set(d, r + 0.022, 0); piv.add(hot(lb, name, FACT[name]));
         if (name === 'Trái Đất') { const hl = ring(r * 1.7, 0.0018, 0x80d8ff, 0.9); hl.position.x = d; piv.add(hl); m.userData.hl = hl; }
         piv.rotation.y = i * 1.7;
         return { piv, m, w: 0.9 * Math.pow(0.175 / d, 1.5) };
@@ -288,9 +302,9 @@ export const MODELS = [
       const tilt = new THREE.Group(); tilt.rotation.z = -23.45 * D; root.add(tilt);
       const spin = new THREE.Group(); tilt.add(spin);
       const mat = earthShaded();
-      spin.add(new THREE.Mesh(new THREE.SphereGeometry(R, 64, 48), mat));
+      spin.add(hot(new THREE.Mesh(new THREE.SphereGeometry(R, 64, 48), mat), 'Hệ quả của sự tự quay', 'Vì Trái Đất hình cầu và tự quay, nên có ngày và đêm luân phiên nhau. Các địa điểm ở kinh độ khác nhau có giờ khác nhau: Trái Đất được chia thành 24 khu vực giờ, Việt Nam thuộc khu vực giờ số 7. Ngoài ra, vật chuyển động trên bề mặt bị lệch hướng.'));
       tilt.add(latRing(0, R * 1.006, 0.004, 0xff3b30));
-      tilt.add(tube([v3(0, -R * 1.35, 0), v3(0, R * 1.35, 0)], 0.0035, 0xffffff));
+      tilt.add(hot(tube([v3(0, -R * 1.35, 0), v3(0, R * 1.35, 0)], 0.009, 0xffffff), 'Trục Trái Đất', 'Trục Trái Đất là đường tưởng tượng nối cực Bắc và cực Nam. Khi tự quay, trục luôn nghiêng một góc 66°33′ so với mặt phẳng quỹ đạo. Trái Đất quay một vòng quanh trục hết 23 giờ 56 phút 4 giây, quy ước là 24 giờ.'));
       const pts = []; for (let a = Math.PI + 0.35; a >= 0.25; a -= 0.05) pts.push(v3(R * 1.16 * Math.cos(a), 0, R * 1.16 * Math.sin(a)));
       tilt.add(curveArrow(pts, 0.007, 0xe53935, 0.04));
       const add = (t, x, y, z, o) => { const s = label(t, o); s.position.set(x, y, z); tilt.add(s); return s; };
@@ -327,7 +341,7 @@ export const MODELS = [
       const R = 0.27;
       const tilt = new THREE.Group(); tilt.rotation.z = -20 * D; root.add(tilt);
       const spin = new THREE.Group(); tilt.add(spin);
-      spin.add(earthLit(R));
+      spin.add(hot(earthLit(R), 'Lệch hướng trong thực tế', 'Sự lệch hướng ảnh hưởng tới hướng gió, hướng chảy của dòng biển, dòng sông, và cả đường bay của tên lửa, máy bay. Nhà toán học Cô-ri-ô-lít (người Pháp) là người đầu tiên giải thích hiện tượng này, năm 1835.'));
       tilt.add(latRing(0, R * 1.004, 0.0022, 0xffffff, 0.8));
       tilt.add(tube([v3(0, -R * 1.3, 0), v3(0, R * 1.3, 0)], 0.003, 0xffffff));
       const P = (f) => { const a = []; for (let i = 0; i <= 24; i++) { const s = i / 24; a.push(ll(...f(s), R * 1.012)); } return a; };
@@ -373,7 +387,7 @@ export const MODELS = [
       const root = new THREE.Group(); root.add(new THREE.AmbientLight(0xffffff, 0.6));
       const sys = new THREE.Group(); sys.position.y = 0.1; root.add(sys);
       const A = 0.4, B = 0.22, T = 32;
-      sys.add(sun(0.05));
+      sys.add(hot(sun(0.05), 'Mặt Trời', 'Trái Đất chuyển động quanh Mặt Trời theo hướng từ Tây sang Đông, trên quỹ đạo hình elip gần tròn. Khoảng cách trung bình từ Trái Đất đến Mặt Trời khoảng 150 triệu km.'));
       const pts = []; for (let i = 0; i <= 128; i++) { const a = (i / 128) * Math.PI * 2; pts.push(v3(A * Math.cos(a), 0, B * Math.sin(a))); }
       sys.add(tube(pts, 0.0022, 0xffffff, 0.7, true));
       const posAt = (al) => v3(A * Math.cos(al), 0, B * Math.sin(al));
@@ -393,7 +407,8 @@ export const MODELS = [
       const tilt = new THREE.Group(); tilt.rotation.z = -23.45 * D; earth.add(tilt);
       const spin = new THREE.Group(); tilt.add(spin);
       const r = 0.05, mat = earthShaded();
-      spin.add(new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), mat));
+      spin.add(hot(new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), mat), 'Trái Đất trên quỹ đạo', 'Trái Đất đi hết một vòng quanh Mặt Trời trong 365 ngày 6 giờ. Vì vậy cứ 4 năm lại có một năm nhuận 366 ngày (tháng 2 có 29 ngày). Trục Trái Đất luôn nghiêng 66°33′ và không đổi hướng, nên có các mùa trong năm.'));
+      const hitE = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hot(hitE, 'Trái Đất trên quỹ đạo', 'Trái Đất đi hết một vòng quanh Mặt Trời trong 365 ngày 6 giờ. Vì vậy cứ 4 năm lại có một năm nhuận 366 ngày (tháng 2 có 29 ngày). Trục Trái Đất luôn nghiêng 66°33′ và không đổi hướng, nên có các mùa trong năm.'); earth.add(hitE);
       tilt.add(tube([v3(0, -r * 1.6, 0), v3(0, r * 1.6, 0)], 0.0018, 0xffffff));
       tilt.add(latRing(0, r * 1.01, 0.0012, 0xff5252));
       const dl = label('', { size: 0.024, color: '#e1f5fe' }); dl.position.set(-0.3, 0.03, B + 0.14); sys.add(dl);
@@ -436,20 +451,20 @@ export const MODELS = [
       const R = 0.27;
       const body = new THREE.Group(); root.add(body);
       const shell = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 48, Math.PI, Math.PI * 1.5), new THREE.MeshStandardMaterial({ map: tex(EARTH, true), roughness: 0.9, side: THREE.DoubleSide }));
-      body.add(shell);
+      body.add(hot(shell, 'Vỏ Trái Đất', 'Lớp ngoài cùng, mỏng nhất (5 – 70 km), ở trạng thái rắn. Vỏ dưới đại dương mỏng, vỏ dưới lục địa dày. Vỏ Trái Đất bị chia thành nhiều mảng kiến tạo, và là nơi tồn tại sự sống.'));
       const layers = [
-        [0.93, 1, 0x8d5a2b, 0],
-        [0.545, 0.93, 0xf08a3c, 0.15],
-        [0.19, 0.545, 0xff5a1f, 0.45],
-        [0, 0.19, 0xffd54f, 0.8],
+        [0.93, 1, 0x8d5a2b, 0, 'Vỏ Trái Đất', 'Lớp ngoài cùng, mỏng nhất (5 – 70 km), ở trạng thái rắn. Vỏ dưới đại dương mỏng, vỏ dưới lục địa dày. Vỏ Trái Đất bị chia thành nhiều mảng kiến tạo, và là nơi tồn tại sự sống. (Trong mô hình, lớp vỏ được vẽ dày hơn thực tế để dễ nhìn.)'],
+        [0.545, 0.93, 0xf08a3c, 0.15, 'Man-ti', 'Lớp giữa, dày khoảng 2 900 km. Vật chất ở trạng thái quánh dẻo (phần trên) đến rắn (phần dưới), nhiệt độ từ 1 500°C đến 3 700°C. Sự chuyển động của vật chất quánh dẻo làm các mảng kiến tạo dịch chuyển.'],
+        [0.19, 0.545, 0xff5a1f, 0.45, 'Nhân ngoài', 'Phần ngoài của nhân Trái Đất, vật chất ở trạng thái lỏng, chủ yếu là sắt và niken. Nhân Trái Đất dày khoảng 3 400 km.'],
+        [0, 0.19, 0xffd54f, 0.8, 'Nhân trong', 'Phần trong cùng của Trái Đất, ở trạng thái rắn dù rất nóng (khoảng 5 000°C), do bị nén bởi áp suất cực lớn.'],
       ];
       const glow = [];
       for (const phi of [Math.PI / 2, Math.PI]) {
         const face = new THREE.Group(); face.rotation.y = Math.PI + phi; body.add(face);
-        for (const [a, b, col, em] of layers) {
+        for (const [a, b, col, em, nm, tx] of layers) {
           const m = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: em, roughness: 0.8, side: THREE.DoubleSide });
           const g = a > 0 ? new THREE.RingGeometry(a * R, b * R, 64, 1, -Math.PI / 2, Math.PI) : new THREE.CircleGeometry(b * R, 48, -Math.PI / 2, Math.PI);
-          face.add(new THREE.Mesh(g, m)); if (em > 0.4) glow.push(m);
+          face.add(hot(new THREE.Mesh(g, m), nm, tx)); if (em > 0.4) glow.push(m);
         }
       }
       const fp = (r, e, phi) => { const d = v3(-Math.cos(phi), 0, Math.sin(phi)); return d.multiplyScalar(r * Math.cos(e * D)).add(v3(0, r * Math.sin(e * D), 0)); };
@@ -480,9 +495,10 @@ export const MODELS = [
       const root = new THREE.Group(); lights(root, 1.2);
       const W = 0.86, Dp = 0.3, yM = 0.09, yP = 0.17;
       const box = (w, h, d, col, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 })); m.position.set(x, y, 0); root.add(m); return m; };
-      box(W, yM, Dp, 0xe8703a, 0, yM / 2);
-      box(W / 2, yP - yM, Dp, 0x8f8576, -W / 4, (yM + yP) / 2);
-      box(W / 2, yP - yM, Dp, 0xa89d8c, W / 4, (yM + yP) / 2);
+      const MP = 'Lớp vỏ Trái Đất bị chia thành nhiều mảng kiến tạo lớn nhỏ. Các mảng di chuyển rất chậm, mỗi năm chỉ vài cm, có thể xô vào nhau hoặc tách xa nhau.';
+      hot(box(W, yM, Dp, 0xe8703a, 0, yM / 2), 'Man-ti', 'Vật chất quánh dẻo trong man-ti chuyển động chậm, kéo theo các mảng kiến tạo phía trên dịch chuyển. Đây là nguồn năng lượng của quá trình nội sinh.');
+      hot(box(W / 2, yP - yM, Dp, 0x8f8576, -W / 4, (yM + yP) / 2), 'Mảng lục địa', MP);
+      hot(box(W / 2, yP - yM, Dp, 0xa89d8c, W / 4, (yM + yP) / 2), 'Mảng lục địa', MP);
       const slabPiv = new THREE.Group(); slabPiv.position.set(-0.01, yP - 0.01, 0); slabPiv.rotation.z = -52 * D; root.add(slabPiv);
       const slab = new THREE.Mesh(new THREE.BoxGeometry(1, 0.05, Dp + 0.006), new THREE.MeshStandardMaterial({ color: 0x7d7366, roughness: 0.9 }));
       slabPiv.add(slab);
@@ -490,7 +506,7 @@ export const MODELS = [
       const geo = new THREE.PlaneGeometry(W, Dp, SX, SZ); geo.rotateX(-Math.PI / 2);
       const col = new Float32Array(geo.attributes.position.count * 3); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
       const terr = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }));
-      terr.position.y = yP; root.add(terr);
+      terr.position.y = yP; root.add(hot(terr, 'Dãy núi', 'Ở đới tiếp giáp, đất đá bị dồn ép, uốn lên thành núi (nội sinh). Đồng thời núi bị gió, mưa, nước chảy bào mòn (ngoại sinh). Ví dụ: dãy Hi-ma-lay-a hình thành khi mảng Ấn Độ xô vào mảng Á – Âu và đến nay vẫn đang được nâng cao.'));
       const base = geo.attributes.position.array.slice();
       const cA = new THREE.Color(0xb8a98a), cB = new THREE.Color(0x7a6045), cC = new THREE.Color(0xf4f4f4), tmp = new THREE.Color();
       const height = (x, z, k) => {
@@ -560,7 +576,11 @@ function twoEarths(dayNight) {
     const tilt = new THREE.Group(); tilt.quaternion.copy(tiltQ); g.add(tilt);
     const spin = new THREE.Group(); tilt.add(spin);
     const mat = earthShaded();
-    spin.add(new THREE.Mesh(new THREE.SphereGeometry(R, 48, 32), mat));
+    spin.add(hot(new THREE.Mesh(new THREE.SphereGeometry(R, 48, 32), mat), june ? 'Ngày 22 tháng 6 (Hạ chí)' : 'Ngày 22 tháng 12 (Đông chí)', dayNight
+      ? (june ? 'Bán cầu Bắc ngả về phía Mặt Trời: ngày dài, đêm ngắn. Càng lên vĩ độ cao ngày càng dài; từ vòng cực Bắc lên cực Bắc có ngày dài 24 giờ. Bán cầu Nam thì ngược lại. Ở Xích đạo ngày luôn dài bằng đêm.'
+              : 'Bán cầu Nam ngả về phía Mặt Trời: ngày dài, đêm ngắn. Từ vòng cực Nam xuống cực Nam có ngày dài 24 giờ, còn từ vòng cực Bắc lên cực Bắc có đêm dài 24 giờ. Ở Xích đạo ngày luôn dài bằng đêm.')
+      : (june ? 'Tia sáng Mặt Trời chiếu vuông góc với mặt đất tại Chí tuyến Bắc (23°27′B). Bán cầu Bắc nhận nhiều ánh sáng và nhiệt: đang là mùa nóng (mùa hạ). Bán cầu Nam là mùa lạnh (mùa đông).'
+              : 'Tia sáng Mặt Trời chiếu vuông góc với mặt đất tại Chí tuyến Nam (23°27′N). Bán cầu Nam đang là mùa nóng, bán cầu Bắc là mùa lạnh. Mùa ở hai bán cầu luôn trái ngược nhau.')));
     tilt.add(tube([v3(0, -R * 1.4, 0), v3(0, R * 1.4, 0)], 0.0022, 0xffffff));
     const lats = [[66.55, 'Vòng cực Bắc'], [23.45, 'Chí tuyến Bắc'], [0, 'Xích đạo'], [-23.45, 'Chí tuyến Nam'], [-66.55, 'Vòng cực Nam']];
     const invT = tiltQ.clone();
@@ -622,5 +642,21 @@ export function mount(def) {
   else { wrap.rotation.x = 1.15; wrap.position.z = def.lift || 0.3; wrap.position.y = 0.05; }
   const built = def.build();
   wrap.add(built.root);
-  return { frame, t: 0, update: (dt, cam) => { const t = (frame.userData.t = (frame.userData.t || 0) + dt); built.update(t, dt, cam); }, reset: () => { frame.userData.t = 0; } };
+  const picks = []; built.root.traverse(o => { if (o.userData.hot) picks.push(o); });
+  return { frame, picks, t: 0, update: (dt, cam) => { const t = (frame.userData.t = (frame.userData.t || 0) + dt); built.update(t, dt, cam); }, reset: () => { frame.userData.t = 0; } };
+}
+
+// Tìm vật thể được chạm (bỏ qua vật đang ẩn)
+const _ray = new THREE.Raycaster();
+export function pickAt(inst, cam, ndcX, ndcY) {
+  if (!inst) return null;
+  _ray.setFromCamera({ x: ndcX, y: ndcY }, cam);
+  const hits = _ray.intersectObjects(inst.picks, true);
+  for (const h of hits) {
+    let o = h.object, ok = true, info = null;
+    for (let p = o; p; p = p.parent) { if (!p.visible) { ok = false; break; } if (!info && p.userData.hot) info = p.userData.hot; }
+    if (o.isSprite && o.material.opacity < 0.3) ok = false;
+    if (ok && info) return info;
+  }
+  return null;
 }

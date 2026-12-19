@@ -16,12 +16,13 @@ canvas{display:block;touch-action:none}
 </style></head><body>
 <div id="load">Đang tải mô hình…</div>
 <nav id="bar" aria-label="Chọn hình"></nav>
-<div id="info"><h2 id="t"></h2><p id="d"></p><small>Kéo để xoay · chụm hai ngón (hoặc lăn chuột) để phóng to</small></div>
+<div id="info"><h2 id="t"></h2><p id="d"></p><small>Kéo để xoay · chụm hai ngón (hoặc lăn chuột) để phóng to</small><br><span class="hint">Chạm vào Trái Đất, hành tinh, các lớp hoặc nhãn để xem thêm</span></div>
+<div id="pop" role="dialog" aria-live="polite"><button id="px" aria-label="Đóng">×</button><h3 id="ph"></h3><p id="pp"></p></div>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { MODELS, mount } from './models.js';
+import { MODELS, mount, pickAt } from './models.js';
 {
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
@@ -37,6 +38,7 @@ const bar = document.getElementById('bar');
 bar.innerHTML = MODELS.map((m, i) => `<button id="b${i}" aria-pressed="false"><img src="targets/${files[i]}.jpg" alt=""><span>Hình ${m.fig} · tr.${m.page}</span></button>`).join('');
 let cur = null, plane = null;
 function show(i) {
+  document.getElementById('pop')?.classList.remove('on');
   if (cur) page.remove(cur.frame);
   if (plane) page.remove(plane);
   const m = MODELS[i];
@@ -56,6 +58,18 @@ function show(i) {
 }
 bar.addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(+b.id.slice(1)); });
 addEventListener('keydown', e => { if (!cur) return; if (e.key === 'ArrowRight') show((cur.i + 1) % 9); if (e.key === 'ArrowLeft') show((cur.i + 8) % 9); });
+const pop = document.getElementById('pop');
+const closePop = () => pop.classList.remove('on');
+document.getElementById('px').addEventListener('click', closePop);
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  const info = pickAt(cur, cam, ((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  if (info) { document.getElementById('ph').textContent = info.title; document.getElementById('pp').textContent = info.text; pop.classList.add('on'); } else closePop();
+});
+addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
 const fromHash = () => { const n = parseInt(location.hash.slice(2)); return n >= 1 && n <= 9 ? n - 1 : 0; };
 addEventListener('hashchange', () => show(fromHash()));
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
